@@ -1,0 +1,1 @@
+<p style="text-align: center; font-size: .9rem"><a href="{{ route('bxguard.ask') }}" wire:navigate style="text-decoration: underline; text-underline-offset: .2em">{{ __('bxguard::t.by_link') }}</a></p>

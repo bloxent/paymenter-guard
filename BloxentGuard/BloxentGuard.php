@@ -29,7 +29,7 @@ use Paymenter\Extensions\Others\BloxentGuard\Models\Wish;
 #[ExtensionMeta(
     name: 'Guard',
     description: 'A second step by letter, signing in by a link, blocks, orders that look wrong, and the data of your customers in their own hands.',
-    version: '1.0.0',
+    version: '1.0.1',
     author: 'Bloxent by Zrzur',
     url: 'https://github.com/bloxent/paymenter-guard',
     icon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiBmaWxsPSJub25lIj48cGF0aCBkPSJNNjQgMTRMMTA4IDI4VjYyQzEwOCA5MCA4OCAxMDYgNjQgMTE2QzQwIDEwNiAyMCA5MCAyMCA2MlYyOFoiIGZpbGw9IiM4RTg3RTAiIHN0cm9rZT0iIzhFODdFMCIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTY0IDE0TDEwOCAyOFY2MkMxMDggOTAgODggMTA2IDY0IDExNloiIGZpbGw9IiM1NzUxOTkiIHN0cm9rZT0iIzU3NTE5OSIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGNpcmNsZSBjeD0iNjQiIGN5PSI1NSIgcj0iMTMiIGZpbGw9IiNGMkFCNjIiLz48cGF0aCBkPSJNNTkgNjBINjlMNzMgODVINTVaIiBmaWxsPSIjRjJBQjYyIiBzdHJva2U9IiNGMkFCNjIiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==',

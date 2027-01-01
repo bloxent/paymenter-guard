@@ -11,6 +11,9 @@ Protects the accounts of your shop, looks at orders, and gives your customers th
 - **Signing in by a link** in a letter, once, for fifteen minutes. The answer does not tell whether there is such an account.
 - **Blocks** for a person, an e-mail address or domain, an IP address or network, or a country, with an end or without. Your team cannot be locked out.
 - **Strange orders.** Nine signs with points: VPN, addresses that live for minutes, the same mailbox written another way, several accounts in one browser, failed payments and others. You see every reason. From a number you set, an order waits for you **before** anything is paid, and the customer hears from you when you allow it.
+- **Orders you want to see first**, however good somebody looks: from a sum, with certain products, or the first one of everybody. You allow this one or all that come.
+- **A number for support.** On the phone or in a chat anybody can say who they are. Their page shows a number for 30 minutes. Your team types it in under *Who is calling?* and knows. The customer sees that somebody looked.
+- **Accounts nobody used** go by themselves after the months you choose. Only when there is no order, bill, ticket, credit or anything of another extension, and only after a letter and 14 days to come back.
 - **Data to take along.** One file with everything the shop knows about a person.
 - **Deleting an account**, after some days in which they can change their mind. Name, address, messages, files and letters go. Bills stay with what is printed on them.
 - Seven languages, and it looks like your theme. With Bloxent Roost it takes every design.
@@ -29,6 +32,12 @@ Points for what is odd, in words. You decide, and nobody is locked out silently.
 A code by letter, the browsers that are known, all data in one file, and deleting the account.
 
 ![The page Protection and data](art/mine.webp)
+
+### A number for support
+
+On the phone or in a chat, this number shows that the account is theirs. Your team types it in and sees who it is.
+
+![The number for support on the page of a customer](art/number.webp)
 
 ### Blocks
 
@@ -61,6 +70,8 @@ Tried with Paymenter 1.6.3.
 - Passkeys, an app for codes, and signing in with Google or GitHub count as strong enough. No code is asked there.
 - Codes go out at once, not through the queue, and stand in no log.
 - **proxycheck.io** is off until you choose it. It then gets the IP addresses of people who make an account or order. Write that into your privacy policy. When it does not answer, nobody is refused. It was tried with answers made by us, not with a real key.
+- The number for support is kept in a form nobody can read, and your team has 20 tries in ten minutes.
+- The rules for a sum and for products look at what people put into their cart. Orders your team makes are never stopped.
 - Points are a hint, not a proof. Many honest people use a VPN, and families share a computer.
 - The cookie `bxguard` knows a browser again. It says nothing about the person and is only set when somebody signs in.
 - How long bills and other papers must stay, and what else the law asks, differs from country to country. Ask somebody who knows yours.

@@ -38,7 +38,8 @@ class WishResource extends Resource
                 TextColumn::make('user.email')->label('Who')->description(fn (Wish $record): ?string => $record->state === 'waiting' ? (self::HOLDS[$record->note] ?? null) : null),
                 TextColumn::make('state')->label('State')->formatStateUsing(fn (string $state): string => self::STATES[$state] ?? $state),
                 TextColumn::make('due_at')->label('Day')->date()->sortable(),
-                TextColumn::make('created_at')->label('Asked')->since(),
+                TextColumn::make('kind')->label('Why')->formatStateUsing(fn (string $state): string => $state === 'empty' ? 'Nobody used it' : 'They asked for it'),
+                TextColumn::make('created_at')->label('Since')->since(),
             ])
             ->filters([SelectFilter::make('state')->label('State')->options(self::STATES)])
             ->recordActions([

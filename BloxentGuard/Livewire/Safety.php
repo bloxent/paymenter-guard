@@ -6,9 +6,11 @@ use App\Livewire\Component;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Livewire\Attributes\Locked;
 use Paymenter\Extensions\Others\BloxentGuard\Browsers;
 use Paymenter\Extensions\Others\BloxentGuard\Data;
 use Paymenter\Extensions\Others\BloxentGuard\Models\Browser;
+use Paymenter\Extensions\Others\BloxentGuard\Models\Number;
 use Paymenter\Extensions\Others\BloxentGuard\Models\Person;
 use Paymenter\Extensions\Others\BloxentGuard\Models\Wish;
 use Paymenter\Extensions\Others\BloxentGuard\Refused;
@@ -25,6 +27,13 @@ class Safety extends Component
 
     /** What is asked for right now: a code, or the password for one of the things below. */
     public string $asks = '';
+
+    /** Shown once, right after it was made. */
+    #[Locked]
+    public string $number = '';
+
+    #[Locked]
+    public int $till = 0;
 
     public function mount(): void
     {
@@ -137,6 +146,17 @@ class Safety extends Component
         }
     }
 
+    public function showNumber(): void
+    {
+        if (! RateLimiter::attempt('bxguard:number:'.Auth::id(), 10, fn (): bool => true, 3600)) {
+            $this->addError('number', __('bxguard::t.slow'));
+
+            return;
+        }
+        [$this->number, $till] = Number::give(Auth::user());
+        $this->till = $till->getTimestamp();
+    }
+
     public function stay(): void
     {
         Wish::where(['user_id' => Auth::id(), 'state' => 'waiting'])->update(['state' => 'taken_back', 'done_at' => now()]);
@@ -155,6 +175,7 @@ class Safety extends Component
 
         return view('bxguard::safety', [
             'browsers' => Browser::where('user_id', $user->id)->latest('last_at')->limit(30)->get(), 'here' => Browsers::print(),
+            'call' => Number::find($user->id),
             'wish' => Wish::where(['user_id' => $user->id, 'state' => 'waiting'])->first(), 'holds' => Data::holds($user),
             'shop' => Step::$settings[$user->role_id ? 'team' : 'people'], 'works' => Step::works(), 'app' => (bool) $user->tfa_secret, 'days' => Data::$days,
         ])->layoutData(['title' => __('bxguard::t.safety'), 'sidebar' => true]);

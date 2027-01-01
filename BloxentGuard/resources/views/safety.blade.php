@@ -42,6 +42,17 @@
         </div>
         <div class="bx-stack">
             <section class="bx-box bx-stack">
+                <h2 class="bx-head">{{ __('bxguard::t.number_title') }}</h2>
+                <p class="bx-quiet">{{ __('bxguard::t.number_about') }}</p>
+                @if ($number !== '' && $till > now()->getTimestamp())
+                    <p class="bx-in" style="font-size: 1.6rem; font-weight: 700; letter-spacing: .08em; text-align: center; font-variant-numeric: tabular-nums"><bdi dir="ltr">{{ implode(' ', str_split($number, 4)) }}</bdi></p>
+                    <p class="bx-quiet">{{ __('bxguard::t.number_until', ['time' => \Illuminate\Support\Carbon::createFromTimestamp($till, config('app.timezone'))->isoFormat('LT')]) }}</p>
+                @endif
+                @if ($call?->used_at) <p class="bx-quiet">{{ __('bxguard::t.number_used', ['time' => $call->used_at->isoFormat('LLL')]) }}</p> @endif
+                @error('number') <p role="alert" class="bx-state is-bad">{{ $message }}</p> @enderror
+                <div class="bx-fit"><x-button.secondary type="button" wire:click="showNumber" wire:loading.attr="disabled">{{ __($number === '' ? 'bxguard::t.number_get' : 'bxguard::t.number_new') }}</x-button.secondary></div>
+            </section>
+            <section class="bx-box bx-stack">
                 <h2 class="bx-head">{{ __('bxguard::t.data_title') }}</h2>
                 <p class="bx-quiet">{{ __('bxguard::t.data_about') }}</p>
                 @if ($asks === 'data') @include('bxguard::password') @else <div class="bx-fit"><x-button.secondary type="button" wire:click="ask('data')">{{ __('bxguard::t.data_get') }}</x-button.secondary></div> @endif

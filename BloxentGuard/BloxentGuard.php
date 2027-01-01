@@ -9,6 +9,7 @@ use App\Events\Order\Creating as OrderCreating;
 use App\Events\User\Creating as UserCreating;
 use App\Events\User\Updated as UserUpdated;
 use App\Helpers\ExtensionHelper;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
@@ -24,12 +25,13 @@ use Paymenter\Extensions\Others\BloxentGuard\Livewire\Second;
 use Paymenter\Extensions\Others\BloxentGuard\Models\Block;
 use Paymenter\Extensions\Others\BloxentGuard\Models\Browser;
 use Paymenter\Extensions\Others\BloxentGuard\Models\Finding;
+use Paymenter\Extensions\Others\BloxentGuard\Models\Number;
 use Paymenter\Extensions\Others\BloxentGuard\Models\Wish;
 
 #[ExtensionMeta(
     name: 'Guard',
     description: 'A second step by letter, signing in by a link, blocks, orders that look wrong, and the data of your customers in their own hands.',
-    version: '1.0.1',
+    version: '1.1.0',
     author: 'Bloxent by Zrzur',
     url: 'https://github.com/bloxent/paymenter-guard',
     icon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiBmaWxsPSJub25lIj48cGF0aCBkPSJNNjQgMTRMMTA4IDI4VjYyQzEwOCA5MCA4OCAxMDYgNjQgMTE2QzQwIDEwNiAyMCA5MCAyMCA2MlYyOFoiIGZpbGw9IiM4RTg3RTAiIHN0cm9rZT0iIzhFODdFMCIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTY0IDE0TDEwOCAyOFY2MkMxMDggOTAgODggMTA2IDY0IDExNloiIGZpbGw9IiM1NzUxOTkiIHN0cm9rZT0iIzU3NTE5OSIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGNpcmNsZSBjeD0iNjQiIGN5PSI1NSIgcj0iMTMiIGZpbGw9IiNGMkFCNjIiLz48cGF0aCBkPSJNNTkgNjBINjlMNzMgODVINTVaIiBmaWxsPSIjRjJBQjYyIiBzdHJva2U9IiNGMkFCNjIiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==',
@@ -53,6 +55,10 @@ class BloxentGuard extends Extension
             ['name' => 'throwaway', 'type' => 'checkbox', 'label' => 'Refuse e-mail addresses that live for minutes', 'default' => false, 'required' => false],
             ['name' => 'note', 'type' => 'number', 'label' => 'Write an order down from (points)', 'default' => 30, 'min_value' => 0, 'max_value' => 100, 'required' => true, 'description' => 'Every sign has points, 100 at most. 0: never.'],
             ['name' => 'stop', 'type' => 'number', 'label' => 'Let an order wait for you from (points)', 'default' => 70, 'min_value' => 0, 'max_value' => 100, 'required' => true, 'description' => 'The customer pays nothing yet, and hears from you when you allow it. 0: never.'],
+            ['name' => 'sum', 'type' => 'number', 'label' => 'Let an order wait for you from (sum)', 'default' => 0, 'min_value' => 0, 'step' => '0.01', 'required' => false, 'description' => 'What is in the cart, in the money of the order. 0: never. People you allowed are not asked again.'],
+            ['name' => 'products', 'type' => 'select', 'label' => 'Orders with these products wait for you', 'multiple' => true, 'database_type' => 'array', 'options' => Product::orderBy('name')->pluck('name', 'id')->all(), 'required' => false],
+            ['name' => 'first', 'type' => 'checkbox', 'label' => 'The first order of everybody waits for you', 'default' => false, 'required' => false],
+            ['name' => 'empty', 'type' => 'number', 'label' => 'Delete accounts nobody used after (months)', 'default' => 0, 'min_value' => 0, 'max_value' => 120, 'required' => false, 'description' => 'Only those without any order, bill, ticket, credit or anything else, and without a visit for so long. They get a letter and have 14 days to come back. 0: never, and at least 3.'],
             ['name' => 'leave', 'type' => 'number', 'label' => 'Days between "delete my account" and the end', 'default' => 14, 'min_value' => 1, 'max_value' => 30, 'required' => true, 'description' => 'Until then they can change their mind. Bills stay, as the law wants it.'],
         ];
     }
@@ -74,7 +80,10 @@ class BloxentGuard extends Extension
         Step::$settings = ['people' => $of('people', $rules, 'own'), 'team' => $of('team', $rules, 'own'), 'link' => (bool) $this->config('link')];
         Browsers::$days = min(365, max(1, (int) ($this->config('days') ?: 60)));
         Address::$settings = ['service' => $of('service', ['none', 'proxycheck'], 'none'), 'key' => trim((string) $this->config('key'))];
-        Watch::$settings = ['vpn' => $of('vpn', ['points', 'refuse'], 'points'), 'throwaway' => (bool) $this->config('throwaway'), 'note' => (int) ($this->config('note') ?? 30), 'stop' => (int) ($this->config('stop') ?? 70)];
+        Watch::$settings = ['vpn' => $of('vpn', ['points', 'refuse'], 'points'), 'throwaway' => (bool) $this->config('throwaway'), 'note' => (int) ($this->config('note') ?? 30), 'stop' => (int) ($this->config('stop') ?? 70), 'sum' => (float) $this->config('sum'),
+            'products' => array_map(intval(...), is_array($want = $this->config('products')) ? $want : (json_decode((string) $want, true) ?: [])), 'first' => (bool) $this->config('first')];
+        $months = (int) $this->config('empty');
+        Clean::$months = $months > 0 ? max(3, $months) : 0;
         Data::$days = min(30, max(1, (int) ($this->config('leave') ?: 14)));
 
         app()->bind(Login::class, Door::class);
@@ -85,7 +94,7 @@ class BloxentGuard extends Extension
                 Route::get('/login/link', Link::class)->name('bxguard.ask');
             }
             Route::get('/login/link/{token}', [Entry::class, 'ask'])->name('bxguard.link')->where('token', '[A-Za-z0-9]{48}');
-            Route::post('/login/link/{token}', [Entry::class, 'enter'])->name('bxguard.enter')->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:20,1');
+            Route::post('/login/link/{token}', [Entry::class, 'enter'])->name('bxguard.enter')->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:20,1,bxguard-enter');
         });
         Route::middleware(['web', 'auth'])->group(function (): void {
             Route::get('/account/guard', Safety::class)->name('bxguard.safety');
@@ -100,6 +109,7 @@ class BloxentGuard extends Extension
 
         if (app()->runningInConsole()) {
             Schedule::call(fn () => Data::run())->name('bxguard-forget')->dailyAt('03:20')->withoutOverlapping(60)->onOneServer();
+            Schedule::call(fn () => Clean::run())->name('bxguard-empty')->dailyAt('10:20')->withoutOverlapping(60)->onOneServer();
             Schedule::call(fn () => self::tidy())->name('bxguard-tidy')->dailyAt('03:40')->withoutOverlapping(60)->onOneServer();
             Artisan::command('bxguard:open {email}', function (string $email): int {
                 $user = User::where('email', $email)->first();
@@ -122,6 +132,7 @@ class BloxentGuard extends Extension
         Browser::where('last_at', '<', now()->subDays(400))->delete();
         Finding::where('updated_at', '<', now()->subYear())->delete();
         Block::where('until', '<', now()->subDays(30))->delete();
+        Number::where('dies_at', '<', now()->subDays(30))->delete();
     }
 
     public function installed(): void

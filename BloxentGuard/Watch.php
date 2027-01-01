@@ -2,6 +2,7 @@
 
 namespace Paymenter\Extensions\Others\BloxentGuard;
 
+use App\Classes\Cart;
 use App\Exceptions\DisplayException;
 use App\Helpers\NotificationHelper;
 use App\Models\Order;
@@ -17,8 +18,8 @@ use Paymenter\Extensions\Others\BloxentGuard\Models\Person;
 /** Looks at new accounts and at orders. */
 final class Watch
 {
-    /** @var array{vpn: string, throwaway: bool, note: int, stop: int} */
-    public static array $settings = ['vpn' => 'points', 'throwaway' => false, 'note' => 30, 'stop' => 70];
+    /** @var array{vpn: string, throwaway: bool, note: int, stop: int, sum: float, products: list<int>, first: bool} */
+    public static array $settings = ['vpn' => 'points', 'throwaway' => false, 'note' => 30, 'stop' => 70, 'sum' => 0.0, 'products' => [], 'first' => false];
 
     /** Somebody makes an account for themself. Accounts made by the team or by a program are never refused. */
     public static function joins(User $user): void
@@ -51,7 +52,12 @@ final class Watch
             return;
         }
         ['points' => $points, 'reasons' => $reasons] = Score::of($user, $ip = request()->ip());
-        $stop = self::$settings['stop'] > 0 && $points >= self::$settings['stop'];
+        $reasons += $rules = self::rules($user);
+        $stop = $rules || (self::$settings['stop'] > 0 && $points >= self::$settings['stop']);
+        if ($stop && Person::where('user_id', $user->id)->where('passes', '>', 0)->decrement('passes')) {
+            // Allowed for this one. When the order is taken back, so is this.
+            return;
+        }
         if (! $stop && (self::$settings['note'] <= 0 || $points < self::$settings['note'])) {
             return;
         }
@@ -62,20 +68,38 @@ final class Watch
         }
     }
 
+    /**
+     * What the shop wants to see first, however good somebody looks.
+     *
+     * @return array<string, int>
+     */
+    private static function rules(User $user): array
+    {
+        $items = Cart::get()->items ?? collect();
+        $want = self::$settings;
+        $sum = ($want['sum'] ?? 0) > 0 ? $items->sum(fn ($one): float => (float) $one->price->total * $one->quantity) : 0;
+
+        return array_map(fn (): int => 0, array_filter([
+            'sum' => ($want['sum'] ?? 0) > 0 && $sum >= $want['sum'],
+            'product' => $items->contains(fn ($one): bool => in_array((int) $one->product_id, $want['products'] ?? [], true)),
+            'first' => ($want['first'] ?? false) && Order::where('user_id', $user->id)->doesntExist(),
+        ]));
+    }
+
     public static function note(User $user, int $points, array $reasons, ?string $ip, bool $stop): void
     {
         $one = Finding::firstOrNew(['user_id' => $user->id, 'state' => 'open']);
         $tell = $stop && ! $one->is_stopped;
         $one->fill(['points' => max($points, (int) $one->points), 'reasons' => $reasons + ($one->reasons ?? []), 'ip_address' => $ip, 'is_stopped' => $stop || $one->is_stopped, 'times' => (int) $one->times + 1])->save();
         if ($tell) {
-            NotificationHelper::sendSystemEmailNotification('An order waits for you', '<p>'.e($user->email).' wanted to order and was asked to wait ('.$points.' points). <a href="'.e(url('/admin/bloxent-guard-findings')).'">Look at it</a></p>');
+            NotificationHelper::sendSystemEmailNotification('An order waits for you', '<p>'.e($user->email).' wanted to order and was asked to wait.'.($points ? " It has $points points." : '').' <a href="'.e(url('/admin/bloxent-guard-findings')).'">Look at it</a></p>');
         }
     }
 
-    public static function allow(Finding $one, User $by): void
+    public static function allow(Finding $one, User $by, bool $once = false): void
     {
-        DB::transaction(function () use ($one, $by): void {
-            Person::updateOrCreate(['user_id' => $one->user_id], ['is_fine' => true]);
+        DB::transaction(function () use ($one, $by, $once): void {
+            Person::updateOrCreate(['user_id' => $one->user_id], $once ? ['passes' => 1] : ['is_fine' => true]);
             $one->update(['state' => 'allowed', 'decided_by' => $by->id, 'decided_at' => now()]);
         });
         if ($one->is_stopped && $one->user) {
@@ -88,7 +112,7 @@ final class Watch
         $user->role_id && throw new Refused('team');
 
         return DB::transaction(function () use ($user, $by, $note, $until): Block {
-            Person::where('user_id', $user->id)->update(['is_fine' => false]);
+            Person::where('user_id', $user->id)->update(['is_fine' => false, 'passes' => 0]);
             Finding::where(['user_id' => $user->id, 'state' => 'open'])->update(['state' => 'blocked', 'decided_by' => $by?->id, 'decided_at' => now()]);
             UserSession::where('user_id', $user->id)->delete();
             Browsers::forget($user);

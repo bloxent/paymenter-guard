@@ -105,6 +105,11 @@ final class Data
 
             return true;
         }
+        if ($wish->kind === 'empty' && ! Clean::stays($wish)) {
+            $wish->update(['state' => 'taken_back', 'done_at' => now()]);
+
+            return false;
+        }
         if ($why = self::holds($user)) {
             $wish->update(['note' => $why]);
 
@@ -118,7 +123,7 @@ final class Data
         $id = $user->id;
         DB::transaction(function () use ($user, $wish, $id, $mail): void {
             // Straight to the tables: a change through the model would write the old name into the history of changes.
-            foreach (['api_keys', 'carts', 'notifications', 'notification_preferences', 'notification_subscriptions', 'oauth_auth_codes', 'passkeys', 'sessions', 'user_authentication_logs', 'user_sessions', 'email_logs', 'credits', 'audit_logs', 'ext_bloxent_guard_browsers', 'ext_bloxent_guard_people', 'ext_bloxent_guard_findings'] as $table) {
+            foreach (['api_keys', 'carts', 'notifications', 'notification_preferences', 'notification_subscriptions', 'oauth_auth_codes', 'passkeys', 'sessions', 'user_authentication_logs', 'user_sessions', 'email_logs', 'credits', 'audit_logs', 'ext_bloxent_guard_browsers', 'ext_bloxent_guard_people', 'ext_bloxent_guard_findings', 'ext_bloxent_guard_numbers'] as $table) {
                 Schema::hasTable($table) && DB::table($table)->where('user_id', $id)->delete();
             }
             DB::table('oauth_access_tokens')->where('user_id', $id)->update(['revoked' => true]);
@@ -141,6 +146,10 @@ final class Data
             event('bxguard.forget', [$user, $mail]);
             $wish->update(['state' => 'done', 'done_at' => now(), 'note' => null]);
         });
+        if ($wish->kind === 'empty') {
+            // They were told before, and no bill is left to speak about.
+            return true;
+        }
         try {
             Step::post($mail, 'gone');
         } catch (Refused) {
